@@ -10,12 +10,6 @@ import { buildQuestions, FRONT_PAGE_SIZE, PASS_PERCENT, passCount } from "@/lib/
 import { getBook, saveSheet } from "@/lib/store";
 import { levels, sheetTypeLabel, sheetTypes, type Level, type SheetType } from "@/lib/types";
 
-const typeHelp: Record<SheetType, string> = {
-  meaning: "영단어를 보고 한국어 뜻을 써요",
-  term: "한국어 뜻을 보고 영단어를 써요",
-  mixed: "두 가지를 한 장에 나누어 넣어요",
-};
-
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 export default function NewSheet() {
@@ -87,12 +81,12 @@ export default function NewSheet() {
       </label>
 
       <fieldset className="card">
-        <legend>앞면 (여러 개 고르면 종류마다 한 장씩 만들어요)</legend>
+        <legend>앞면</legend>
         {sheetTypes.map((type) => (
           <label key={type} className="check">
             <input type="checkbox" checked={types.includes(type)}
               onChange={(e) => setTypes(e.target.checked ? [...types, type] : types.filter((item) => item !== type))} />
-            <span><strong>{sheetTypeLabel[type]}</strong> {typeHelp[type]}</span>
+            <span><strong>{sheetTypeLabel[type]}</strong></span>
           </label>
         ))}
         {types.includes("mixed") && (
@@ -118,7 +112,7 @@ export default function NewSheet() {
           <input type="checkbox" checked={shuffle} onChange={(e) => setShuffle(e.target.checked)} />
           <span>순서 섞기</span>
         </label>
-        <p className="muted">{questionCount}문항 중 {passCount(questionCount)}개 이상 맞히면 통과예요 ({PASS_PERCENT}%).</p>
+        <p className="muted">{questionCount}문항 · 통과 {passCount(questionCount)}개 ({PASS_PERCENT}%)</p>
         {questionCount > FRONT_PAGE_SIZE && (
           <p className="notice">{FRONT_PAGE_SIZE}문항이 넘으면 앞면이 여러 쪽으로 나뉘어요.</p>
         )}
@@ -129,7 +123,7 @@ export default function NewSheet() {
         <label className="check">
           <input type="checkbox" checked={withBack && canHaveBack} disabled={!canHaveBack}
             onChange={(e) => setWithBack(e.target.checked)} />
-          <span><strong>응용문제 넣기</strong> AI가 이 단어들로 여섯 가지 유형의 문제를 만들어요</span>
+          <span><strong>응용문제 넣기</strong></span>
         </label>
         {status && <AiNotice status={status} feature="응용문제 만들기 기능" />}
         {questionCount < MIN_BACK_WORDS && <p className="muted">단어가 {MIN_BACK_WORDS}개 이상일 때 넣을 수 있어요.</p>}

@@ -1,7 +1,7 @@
 "use client";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { answerOf, countBack, splitBlanks, stableShuffle } from "@/lib/back";
-import { FRONT_PAGE_SIZE, PASS_PERCENT, passCount } from "@/lib/sheet";
+import { FRONT_PAGE_SIZE, passCount } from "@/lib/sheet";
 import { sheetTypeLabel, type Back, type Question, type Sheet } from "@/lib/types";
 
 const letters = "ABCDEFGHIJ";
@@ -102,19 +102,15 @@ function FrontPages({ sheet }: { sheet: Sheet }) {
   return pages.map((questions, page) => {
     const groups = groupsOf(questions, page * FRONT_PAGE_SIZE);
     const rows = groups.reduce((sum, group) => sum + Math.ceil(group.questions.length / 2), 0);
-    const rowHeight = `${Math.min(11.5, (237 - groups.length * 16) / rows).toFixed(2)}mm`;
+    const rowHeight = `${Math.min(12, (250 - groups.length * 16) / rows).toFixed(2)}mm`;
     return (
       <Page key={page}>
-        <Masthead sheet={sheet} subtitle={`Vocabulary Test · ${sheetTypeLabel[sheet.type]}`} scores={page === 0 ? scores : undefined} />
+        <Masthead sheet={sheet} subtitle={`${sheetTypeLabel[sheet.type]} · ${total}문항 · 통과 ${passCount(total)}개`} scores={page === 0 ? scores : undefined} />
         {groups.map((group, index) => (
           <Section key={group.kind} number={index + 1} title={frontTitle[group.kind]}>
             <WordTable questions={group.questions} first={group.first} rowHeight={rowHeight} />
           </Section>
         ))}
-        <footer className="banner">
-          <p>{total}문항 중 <strong>{passCount(total)}개 이상</strong> 맞히면 통과 ({PASS_PERCENT}%)</p>
-          {sheet.back && <p>뒷면에 응용문제가 있어요</p>}
-        </footer>
       </Page>
     );
   });
@@ -254,16 +250,12 @@ function BackPage({ sheet, back }: { sheet: Sheet; back: Back }) {
   ];
   return (
     <Page>
-      <Masthead sheet={sheet} subtitle="Use the words in context" />
+      <Masthead sheet={sheet} subtitle="응용문제" />
       <div className="section-grid" lang="en">
         {sections.filter((section) => section.show).map((section, index) => (
           <Section key={section.title} number={index + 1} title={section.title} help={section.help}>{section.body}</Section>
         ))}
       </div>
-      <footer className="banner quote">
-        <p lang="en">Little by little, a little becomes a lot.</p>
-        <p>조금씩 쌓이면 큰 실력이 돼요</p>
-      </footer>
     </Page>
   );
 }

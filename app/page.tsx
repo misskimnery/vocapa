@@ -16,7 +16,7 @@ export default function Home() {
         <Link className="button primary" href="/books/new">단어장 등록</Link>
       </div>
       {books.length === 0 && (
-        <p className="empty">아직 단어장이 없어요. 사진이나 파일을 올리면 단어 목록이 만들어져요.</p>
+        <p className="empty">단어장이 없어요.</p>
       )}
       <ul className="list">
         {books.map((book) => (
@@ -46,7 +46,7 @@ export default function Home() {
       </ul>
 
       <h2>만든 시험지</h2>
-      {sheets.length === 0 && <p className="empty">만든 시험지는 여기에 남아서 언제든 다시 인쇄할 수 있어요.</p>}
+      {sheets.length === 0 && <p className="empty">만든 시험지가 없어요.</p>}
       <ul className="list">
         {sheets.map((sheet) => (
           <li key={sheet.id}>

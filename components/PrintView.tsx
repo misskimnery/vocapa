@@ -87,8 +87,7 @@ export function PrintView() {
         {error && <p className="error" role="alert">{error}</p>}
         {broken > 0 && <p className="notice">정답 표시가 잘못된 문장이 {broken}개 있어요. 문장마다 [대괄호]를 한 번씩 넣어 주세요.</p>}
         <p className="muted">
-          {back && "인쇄 창에서 ‘양면 인쇄’를 켜면 한 장에 앞뒤로 나와요. 문제와 정답은 인쇄 전에 한 번 읽어 보세요. "}
-          PDF로 남기려면 ‘PDF로 저장’을 고르세요.
+          {back && "인쇄 창에서 ‘양면 인쇄’를 켜면 한 장에 앞뒤로 나와요."}
         </p>
         {editing && back && (
           <BackEditor back={back} onChange={(next) => setBack(sheets, next).catch((failure) => setError(errorText(failure)))} />
