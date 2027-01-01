@@ -1,4 +1,5 @@
 import { toWords, usableBack, type Extracted } from "./answers";
+import { openImage } from "./image";
 import { MAX_UPLOAD_BYTES } from "./limits";
 import { getPasscode } from "./store";
 import type { Back, Level, Question, Word } from "./types";
@@ -31,20 +32,11 @@ async function post<T>(url: string, body: BodyInit): Promise<T> {
 
 /** 휴대폰 사진은 용량이 커서, 글자가 읽히는 크기로 줄여 보낸다. */
 async function shrinkImage(file: File): Promise<File> {
-  let bitmap: ImageBitmap;
-  try {
-    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  } catch {
-    throw new Error("이 사진 형식은 열 수 없어요. JPG나 PNG로 저장해 다시 올려 주세요.");
-  }
-  const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+  const bitmap = await openImage(file, 2400);
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const context = canvas.getContext("2d")!;
-  context.fillStyle = "#fff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
   bitmap.close();
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.85));
   if (!blob) throw new Error("사진을 처리하지 못했어요.");

@@ -38,14 +38,14 @@ export default function Settings() {
 
   const aiText = !status
     ? "확인 중"
-    : { key: "Claude 채팅으로 직접 (API 키 없음)", passcode: "Claude 채팅으로 직접 (서버에 APP_PASSCODE 없음)", ok: "자동 (API 키 연결됨)" }[status.missing ?? "ok"];
+    : { key: "무료 방식 (API 키 없음)", passcode: "무료 방식 (서버에 APP_PASSCODE 없음)", ok: "AI (API 키 연결됨)" }[status.missing ?? "ok"];
 
   return (
     <>
       <h1>설정</h1>
       <section className="card">
-        <h2>AI 기능</h2>
-        <p>사진·PDF 읽기와 뒷면 응용문제 만들기: {aiText}</p>
+        <h2>사진 읽기와 응용문제</h2>
+        <p>지금 쓰는 방식: {aiText}</p>
         {status?.needsPasscode && (
           <label className="field">
             <span>이용 코드</span>
@@ -67,6 +67,15 @@ export default function Settings() {
           </label>
         </div>
         {message && <p role="status">{message}</p>}
+      </section>
+      <section className="card">
+        <h2>자료 출처</h2>
+        <ul className="sources">
+          <li>예문: <a href="https://tatoeba.org">Tatoeba</a> (CC BY 2.0 FR), 일부만 골라 빈칸을 넣음</li>
+          <li>한국어 뜻: <a href="https://www.npmjs.com/package/@langle/en-ko">@langle/en-ko</a>, 단어 빈도: <a href="https://www.npmjs.com/package/@langle/en">@langle/en</a> (CC BY-SA 4.0), 일부만 골라 씀</li>
+          <li>영영풀이: <a href="https://wordnet.princeton.edu">WordNet 3.1</a>, Princeton University</li>
+          <li>글자 인식: <a href="https://github.com/PaddlePaddle/PaddleOCR">PaddleOCR</a> (Apache 2.0)</li>
+        </ul>
       </section>
     </>
   );

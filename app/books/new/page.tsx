@@ -5,6 +5,7 @@ import { AiNotice } from "@/components/AiNotice";
 import { ClaudeChat } from "@/components/ClaudeChat";
 import { errorText, useLoaded } from "@/components/useLoaded";
 import { extractFromFile, getAiStatus } from "@/lib/api";
+import { readWords } from "@/lib/ocr";
 import { wordsFromAnswer } from "@/lib/answers";
 import { isSpreadsheet, wordsFromSpreadsheet } from "@/lib/files";
 import { extractChatPrompt } from "@/lib/prompts";
@@ -24,8 +25,8 @@ export default function NewBook() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  // API 키가 있으면 서비스가 사진을 바로 읽고, 없으면 선생님의 Claude 채팅을 거친다.
-  const canReadPhotos = Boolean(status?.ready);
+  // API 키가 있으면 AI가 사진을 읽고, 없으면 이 기기 안에서 무료로 읽는다.
+  const withAi = Boolean(status?.ready);
 
   const addFiles = (files: FileList | null) => {
     const added = [...(files ?? [])].map((file): Entry => ({ file, state: "waiting", words: [], message: "" }));
@@ -59,7 +60,7 @@ export default function NewBook() {
         update(index, { state: "reading", message: "" });
         const { file } = results[index];
         try {
-          const words = isSpreadsheet(file) ? await wordsFromSpreadsheet(file) : await extractFromFile(file);
+          const words = isSpreadsheet(file) ? await wordsFromSpreadsheet(file) : await (withAi ? extractFromFile(file) : readWords(file));
           if (words.length === 0) throw new Error("단어를 찾지 못했어요.");
           update(index, { state: "done", words });
         } catch (failure) {
@@ -94,24 +95,17 @@ export default function NewBook() {
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="예: 중2 Day 5" />
       </label>
 
-      {status !== undefined && !canReadPhotos && (
-        <section className="card">
-          <h2>사진·PDF</h2>
-          <ClaudeChat prompt={extractChatPrompt} attach="단어장 사진" answer={answer} onAnswer={setAnswer} />
-        </section>
-      )}
-
       <section className="card">
-        <h2>{canReadPhotos ? "사진이나 파일" : "엑셀·CSV 파일"}</h2>
+        <h2>사진이나 파일</h2>
         <div className="actions">
-          {canReadPhotos && <label className="button file">
+          <label className="button file">
             사진 찍기
             <input type="file" accept="image/*" capture="environment" disabled={busy}
               onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
-          </label>}
+          </label>
           <label className="button file">
             파일 선택
-            <input type="file" multiple disabled={busy} accept={`${canReadPhotos ? "image/*,.pdf," : ""}.xlsx,.xls,.csv,.tsv,.txt`}
+            <input type="file" multiple disabled={busy} accept="image/*,.pdf,.xlsx,.xls,.csv,.tsv,.txt"
               onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
           </label>
         </div>
@@ -136,6 +130,13 @@ export default function NewBook() {
         </label>
       </section>
 
+      {status !== undefined && !withAi && (
+        <details className="card">
+          <summary>Claude 채팅으로 읽기</summary>
+          <ClaudeChat prompt={extractChatPrompt} attach="단어장 사진" answer={answer} onAnswer={setAnswer} />
+        </details>
+      )}
+
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
         <button className="button primary" disabled={busy || (entries.length === 0 && !text.trim() && !answer.trim())} onClick={read}>
@@ -146,7 +147,7 @@ export default function NewBook() {
           빈 목록으로 시작
         </button>
       </div>
-      {busy && canReadPhotos && <p className="muted">사진은 한 장에 1분쯤 걸려요.</p>}
+      {busy && <p className="muted">사진은 한 장에 1분쯤 걸려요. 화면을 켜 두세요.</p>}
     </>
   );
 }

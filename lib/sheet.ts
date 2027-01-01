@@ -2,7 +2,9 @@ import type { Question, SheetType, Word } from "./types";
 
 export const PASS_PERCENT = 85;
 /** 앞면 한 쪽에 들어가는 최대 문항 수 */
-export const FRONT_PAGE_SIZE = 60;
+export const FRONT_PAGE_SIZE = 90;
+/** 문항이 이보다 많으면 세 단으로 나눈다. */
+export const TWO_COLUMN_MAX = 60;
 
 /** 통과에 필요한 최소 정답 수. 소수 오차가 없도록 정수로 계산한다. */
 export function passCount(total: number): number {

@@ -1,7 +1,7 @@
 "use client";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { answerOf, countBack, splitBlanks, stableShuffle } from "@/lib/back";
-import { FRONT_PAGE_SIZE, passCount } from "@/lib/sheet";
+import { FRONT_PAGE_SIZE, passCount, TWO_COLUMN_MAX } from "@/lib/sheet";
 import { sheetTypeLabel, type Back, type Question, type Sheet } from "@/lib/types";
 
 const letters = "ABCDEFGHIJ";
@@ -58,17 +58,19 @@ function Section({ number, title, help, children }: { number: number; title: str
 
 const frontTitle = { meaning: "영단어의 뜻을 쓰세요", term: "뜻에 맞는 영단어를 쓰세요" };
 
-function WordTable({ questions, first, rowHeight, answers }: {
-  questions: Question[]; first: number; rowHeight: string; answers?: boolean;
+const columnCount = (total: number) => (total > TWO_COLUMN_MAX ? 3 : 2);
+
+function WordTable({ questions, first, columns, rowHeight, answers }: {
+  questions: Question[]; first: number; columns: number; rowHeight: string; answers?: boolean;
 }) {
-  const half = Math.ceil(questions.length / 2);
+  const rows = Math.ceil(questions.length / columns);
   return (
-    <div className="word-columns">
-      {[questions.slice(0, half), questions.slice(half)].map((column, side) => (
+    <div className={`word-columns columns-${columns}`}>
+      {Array.from({ length: columns }, (_, side) => questions.slice(side * rows, (side + 1) * rows)).map((column, side) => (
         <ol key={side}>
           {column.map((question, index) => (
             <li key={index} style={{ minHeight: rowHeight }}>
-              <b>{first + index + side * half}</b>
+              <b>{first + index + side * rows}</b>
               <span className={question.kind === "meaning" ? "prompt en" : "prompt"}>
                 {question.kind === "meaning" ? question.term : question.meaning}
                 {question.pos && <small> {question.pos}</small>}
@@ -101,14 +103,15 @@ function FrontPages({ sheet }: { sheet: Sheet }) {
     : [["점수", total]];
   return pages.map((questions, page) => {
     const groups = groupsOf(questions, page * FRONT_PAGE_SIZE);
-    const rows = groups.reduce((sum, group) => sum + Math.ceil(group.questions.length / 2), 0);
+    const columns = columnCount(questions.length);
+    const rows = groups.reduce((sum, group) => sum + Math.ceil(group.questions.length / columns), 0);
     const rowHeight = `${Math.min(12, (250 - groups.length * 16) / rows).toFixed(2)}mm`;
     return (
       <Page key={page}>
         <Masthead sheet={sheet} subtitle={`${sheetTypeLabel[sheet.type]} · ${total}문항 · 통과 ${passCount(total)}개`} scores={page === 0 ? scores : undefined} />
         {groups.map((group, index) => (
           <Section key={group.kind} number={index + 1} title={frontTitle[group.kind]}>
-            <WordTable questions={group.questions} first={group.first} rowHeight={rowHeight} />
+            <WordTable questions={group.questions} first={group.first} columns={columns} rowHeight={rowHeight} />
           </Section>
         ))}
       </Page>
@@ -290,7 +293,7 @@ export function AnswerPages({ sheet }: { sheet: Sheet }) {
           {groupsOf(sheet.questions.slice(page * FRONT_PAGE_SIZE, (page + 1) * FRONT_PAGE_SIZE), page * FRONT_PAGE_SIZE)
             .map((group, index) => (
               <Section key={group.kind} number={index + 1} title={sheetTypeLabel[group.kind]}>
-                <WordTable questions={group.questions} first={group.first} rowHeight="5.6mm" answers />
+                <WordTable questions={group.questions} first={group.first} columns={columnCount(Math.min(FRONT_PAGE_SIZE, sheet.questions.length))} rowHeight="5.6mm" answers />
               </Section>
             ))}
           {page === 0 && sheet.back && (

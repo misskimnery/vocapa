@@ -7,16 +7,28 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepare-data": "node scripts/copy-ocr.mjs && node scripts/build-data.mjs",
+    "predev": "npm run prepare-data",
+    "prebuild": "npm run prepare-data"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
+    "@deepailab/ocr-recognizer-ko": "^3.10.0",
+    "@langle/en": "^2026.1224.2",
+    "@langle/en-ko": "^2027.101.0",
     "next": "^16.5.3",
+    "onnxruntime-web": "^1.31.1",
     "papaparse": "^5.7.2",
+    "pdfjs-dist": "^6.5.438",
+    "pdfmarkdown-ppocrv5-models": "^1.0.0",
+    "ppu-paddle-ocr": "^6.12.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "read-excel-file": "^9.3.35",
     "server-only": "^0.0.1",
+    "tatoeba-sentence-pairs-in-mandarin-chinese-english": "^0.20260520.0",
+    "wordnet-db": "^3.1.14",
     "zod": "^4.6.7"
   },
   "devDependencies": {

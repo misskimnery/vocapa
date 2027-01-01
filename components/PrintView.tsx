@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { backFromAnswer } from "@/lib/answers";
+import { writeBack } from "@/lib/auto-back";
 import { generateBack, getAiStatus } from "@/lib/api";
 import { splitBlanks } from "@/lib/back";
 import { backChatPrompt } from "@/lib/prompts";
@@ -30,7 +31,6 @@ export function PrintView() {
   const [status] = useLoaded(() => getAiStatus().catch(() => null));
   const [withAnswers, setWithAnswers] = useState(true);
   const [editing, setEditing] = useState(false);
-  const [redoing, setRedoing] = useState(false);
   const [answer, setAnswer] = useState("");
   const [writing, setWriting] = useState(false);
   const [error, setError] = useState("");
@@ -43,12 +43,13 @@ export function PrintView() {
     for (const sheet of next) await saveSheet(sheet);
   }
 
+  // API 키가 있으면 AI가, 없으면 무료 사전과 예문으로 만든다.
   async function write(targets: Sheet[]) {
     setWriting(true);
     setError("");
     try {
       const source = targets.find((sheet) => sheet.back !== undefined)!;
-      await setBack(targets, await generateBack(source.questions, source.level));
+      await setBack(targets, await (status?.ready ? generateBack : writeBack)(source.questions, source.level));
     } catch (failure) {
       setError(errorText(failure));
     }
@@ -60,7 +61,6 @@ export function PrintView() {
     try {
       await setBack(targets, backFromAnswer(answer));
       setAnswer("");
-      setRedoing(false);
     } catch (failure) {
       setError(errorText(failure));
     }
@@ -70,7 +70,7 @@ export function PrintView() {
     if (!sheets?.length) return;
     // PDF로 저장할 때 파일 이름이 된다.
     document.title = sheets.length === 1 ? `${sheets[0].title} ${sheetTypeLabel[sheets[0].type]}` : `${sheets[0].title} 시험지`;
-    if (status?.ready && started.current !== ids && sheets.some((sheet) => sheet.back === null)) {
+    if (status !== undefined && started.current !== ids && sheets.some((sheet) => sheet.back === null)) {
       started.current = ids;
       void write(sheets);
     }
@@ -90,12 +90,11 @@ export function PrintView() {
           <button className="button primary" disabled={writing} onClick={() => window.print()}>
             {writing ? "뒷면 만드는 중…" : pending ? "앞면만 인쇄" : "인쇄 / PDF 저장"}
           </button>
-          {pending && status?.ready && !writing && <button className="button" onClick={() => write(sheets)}>뒷면 만들기</button>}
+          {pending && !writing && <button className="button" onClick={() => write(sheets)}>뒷면 만들기</button>}
           {back && <button className="button" disabled={writing} onClick={() => setEditing(!editing)}>{editing ? "고치기 마침" : "뒷면 고치기"}</button>}
           {back && (
             <button className="button" disabled={writing} onClick={() => {
-              if (!status?.ready) setRedoing(!redoing);
-              else if (confirm("뒷면 문제를 모두 새로 만들까요? 지금 문제와 고친 내용은 사라져요.")) void write(sheets);
+              if (confirm("뒷면 문제를 모두 새로 만들까요? 지금 문제와 고친 내용은 사라져요.")) void write(sheets);
             }}>뒷면 다시 만들기</button>
           )}
           <label className="check">
@@ -103,14 +102,14 @@ export function PrintView() {
             <span>정답지도 함께</span>
           </label>
         </div>
-        {writing && <p className="notice" role="status">응용문제를 만드는 중이에요. 1분쯤 걸려요.</p>}
+        {writing && status?.ready && <p className="notice" role="status">응용문제를 만드는 중이에요. 1분쯤 걸려요.</p>}
         {status && <AiNotice status={status} />}
-        {source && status !== undefined && !status?.ready && (pending || redoing) && (
-          <section className="card">
-            <h2>뒷면 응용문제</h2>
+        {source && status !== undefined && !status?.ready && (
+          <details className="card">
+            <summary>Claude 채팅으로 뒷면 만들기</summary>
             <ClaudeChat prompt={backChatPrompt(source.questions, source.level)} answer={answer} onAnswer={setAnswer} />
             <button className="button primary" disabled={!answer.trim()} onClick={() => applyAnswer(sheets)}>뒷면에 넣기</button>
-          </section>
+          </details>
         )}
         {error && <p className="error" role="alert">{error}</p>}
         {broken > 0 && <p className="notice">정답 표시가 잘못된 문장이 {broken}개 있어요. 문장마다 [대괄호]를 한 번씩 넣어 주세요.</p>}

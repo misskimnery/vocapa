@@ -82,6 +82,8 @@ input[type="checkbox"] { width: 20px; height: 20px; flex: none; accent-color: va
 .steps { margin: 0; padding-left: 22px; }
 .steps li { padding: 4px 0; }
 .steps .actions { margin: 0; }
+details.card > summary { cursor: pointer; }
+.sources { margin: 0; padding-left: 1.2em; font-size: .9rem; color: var(--muted); }
 
 /* 시험지: 한 .page가 A4 한 면이다. */
 .page {
@@ -120,6 +122,10 @@ input[type="checkbox"] { width: 20px; height: 20px; flex: none; accent-color: va
 .word-columns small { color: #5a6773; font-size: 8pt; font-style: italic; white-space: nowrap; }
 .word-columns .en { font-size: 11pt; }
 .word-columns .write { align-self: stretch; display: flex; align-items: center; border-left: .2mm solid var(--rule); padding-left: 2mm; font-weight: 600; }
+.word-columns.columns-3 { grid-template-columns: repeat(3, 1fr); column-gap: 4mm; }
+.word-columns.columns-3 li { grid-template-columns: 5mm 1fr 1fr; gap: 1mm; font-size: 9pt; line-height: 1.15; }
+.word-columns.columns-3 .en { font-size: 10pt; overflow-wrap: anywhere; }
+.word-columns.columns-3 small { font-size: 7.5pt; }
 
 .section-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; margin-bottom: 3.5mm; }
 .section-grid .section { margin: 0; }
@@ -131,9 +137,9 @@ input[type="checkbox"] { width: 20px; height: 20px; flex: none; accent-color: va
 .options { display: flex; flex-wrap: wrap; column-gap: 4mm; }
 .options span { white-space: nowrap; }
 .word-box { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 0 3mm; background: var(--pale); border-radius: 1mm; padding: 1.3mm 2mm; margin-bottom: 1.5mm !important; }
-.match { display: grid; grid-template-columns: 39mm 1fr; gap: 2mm; }
+.match { display: grid; grid-template-columns: 44mm 1fr; gap: 2mm; }
 .match ol + ol { border-left: .2mm solid var(--rule); padding-left: 2mm; }
-.match-term { display: flex; justify-content: space-between; align-items: flex-end; }
+.match-term { white-space: nowrap; display: flex; justify-content: space-between; align-items: flex-end; }
 .passage { background: var(--paler); border-radius: 1mm; padding: 2mm 2.5mm; line-height: 1.65; }
 .passage h3 { text-align: center; font-size: 10pt; }
 
