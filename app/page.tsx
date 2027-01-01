@@ -52,7 +52,7 @@ export default function Home() {
           <li key={sheet.id}>
             <Link href={`/sheets?ids=${sheet.id}`} className="list-main">
               <strong>{sheet.title}</strong>
-              <span>{sheetTypeLabel[sheet.type]} · {sheet.questions.length}문항 · {shortDate(sheet.createdAt)}</span>
+              <span>{sheetTypeLabel[sheet.type]} · {sheet.questions.length}문항{sheet.back && " + 응용문제"} · {shortDate(sheet.createdAt)}</span>
             </Link>
             <Link className="button" href={`/sheets?ids=${sheet.id}`}>인쇄</Link>
             <button

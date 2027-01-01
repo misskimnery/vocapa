@@ -1,7 +1,8 @@
-import { clozeFor, hasBlank, renderCloze } from "./cloze";
 import type { Question, SheetType, Word } from "./types";
 
 export const PASS_PERCENT = 85;
+/** 앞면 한 쪽에 들어가는 최대 문항 수 */
+export const FRONT_PAGE_SIZE = 60;
 
 /** 통과에 필요한 최소 정답 수. 소수 오차가 없도록 정수로 계산한다. */
 export function passCount(total: number): number {
@@ -25,49 +26,29 @@ export type SheetOptions = {
   shuffle: boolean;
   /** 복합 시험지에서 뜻 쓰기 문항의 비율(0~100) */
   meaningPercent: number;
-  firstLetterHint: boolean;
 };
 
-const meaningQuestion = (word: Word): Question => ({
-  kind: "meaning",
-  prompt: word.term,
-  hint: word.pos,
-  answer: word.meanings.join(", "),
-});
-
-const termQuestion = (word: Word): Question => ({
-  kind: "term",
-  prompt: word.meanings.join(", "),
-  hint: word.pos,
-  answer: word.term,
-});
-
-/** 응용·예문 시험지에 넣을 수 없는 단어 */
-export function wordsWithoutCloze(words: Word[]): Word[] {
-  return words.filter((word) => !hasBlank(clozeFor(word)?.sentence ?? ""));
-}
-
+/** 앞면 문항. 복합은 뜻 쓰기 묶음 다음에 영단어 쓰기 묶음이 온다. */
 export function buildQuestions(options: SheetOptions, random = Math.random): Question[] {
-  const { type, words, shuffle } = options;
+  const { type, words } = options;
   const count = Math.max(0, Math.min(options.count, words.length));
   let picked = words;
   if (count < words.length) {
     const chosen = new Set(shuffled(words, random).slice(0, count));
     picked = words.filter((word) => chosen.has(word));
   }
-  if (shuffle) picked = shuffled(picked, random);
+  if (options.shuffle) picked = shuffled(picked, random);
 
-  if (type === "meaning") return picked.map(meaningQuestion);
-  if (type === "term") return picked.map(termQuestion);
-  if (type === "mixed") {
-    const meaningCount = Math.round((picked.length * options.meaningPercent) / 100);
-    const asMeaning = new Set(shuffled(picked, random).slice(0, meaningCount));
-    return picked.map((word) => (asMeaning.has(word) ? meaningQuestion(word) : termQuestion(word)));
-  }
-  return picked.map((word) => {
-    const cloze = clozeFor(word);
-    if (!cloze || !hasBlank(cloze.sentence)) throw new Error(`예문이 없는 단어: ${word.term}`);
-    const { prompt, answer } = renderCloze(cloze.sentence, options.firstLetterHint);
-    return { kind: "cloze", prompt, hint: cloze.translation, answer };
+  const meaningCount = { meaning: count, term: 0, mixed: Math.round((count * options.meaningPercent) / 100) }[type];
+  const asMeaning = new Set(shuffled(picked, random).slice(0, meaningCount));
+  const toQuestion = (kind: Question["kind"]) => (word: Word): Question => ({
+    kind,
+    term: word.term,
+    meaning: word.meanings.join(", "),
+    pos: word.pos,
   });
+  return [
+    ...picked.filter((word) => asMeaning.has(word)).map(toQuestion("meaning")),
+    ...picked.filter((word) => !asMeaning.has(word)).map(toQuestion("term")),
+  ];
 }

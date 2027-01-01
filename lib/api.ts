@@ -1,7 +1,7 @@
-import { hasBlank } from "./cloze";
+import { cleanBack, countBack } from "./back";
 import { MAX_UPLOAD_BYTES } from "./limits";
 import { getPasscode } from "./store";
-import type { Cloze, Level, Word } from "./types";
+import type { Back, Level, Question, Word } from "./types";
 import { makeWord, splitMeanings } from "./words";
 
 export type AiStatus = { ready: boolean; missing: "key" | "passcode" | null; needsPasscode: boolean };
@@ -75,26 +75,10 @@ export async function extractFromFile(file: File): Promise<Word[]> {
   });
 }
 
-const BATCH = 20;
-
-/** 단어 id별 빈칸 예문. 빈칸이 없는 문장처럼 쓸 수 없는 결과는 빼고 돌려준다. */
-export async function generateExamples(words: Word[], level: Level): Promise<Map<string, Cloze>> {
-  const batches: Word[][] = [];
-  for (let i = 0; i < words.length; i += BATCH) batches.push(words.slice(i, i + BATCH));
-  const result = new Map<string, Cloze>();
-  const outcomes = await Promise.allSettled(
-    batches.map(async (batch) => {
-      const { examples } = await post<{ examples: (Cloze & { index: number })[] }>(
-        "/api/examples",
-        JSON.stringify({ level, words: batch.map(({ term, meanings, pos }) => ({ term, meanings, pos })) }),
-      );
-      for (const { index, sentence, translation } of examples) {
-        const word = batch[index];
-        if (word && hasBlank(sentence)) result.set(word.id, { sentence, translation });
-      }
-    }),
-  );
-  const failure = outcomes.find((outcome) => outcome.status === "rejected");
-  if (failure && result.size === 0) throw failure.reason;
-  return result;
+/** 시험지에 나온 단어로 뒷면 응용문제를 만든다. 쓸 수 없는 문항은 빼고 돌려준다. */
+export async function generateBack(questions: Question[], level: Level): Promise<Back> {
+  const words = questions.map(({ term, meaning, pos }) => ({ term, meaning, pos }));
+  const back = cleanBack(await post<Back>("/api/back", JSON.stringify({ level, words })));
+  if (countBack(back) === 0) throw new Error("응용문제를 만들지 못했어요. 다시 시도해 주세요.");
+  return back;
 }

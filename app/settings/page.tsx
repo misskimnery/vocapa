@@ -45,7 +45,7 @@ export default function Settings() {
       <h1>설정</h1>
       <section className="card">
         <h2>AI 기능</h2>
-        <p>사진·PDF 읽기와 예문 만들기: {aiText}</p>
+        <p>사진·PDF 읽기와 뒷면 응용문제 만들기: {aiText}</p>
         {status?.needsPasscode && (
           <label className="field">
             <span>이용 코드</span>

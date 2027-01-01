@@ -17,8 +17,7 @@ function WordRow({ word, number, onChange, onRemove }: {
       <span className="word-number">{number}</span>
       <input className="word-term" aria-label={`${number}번 영단어`} placeholder="영단어" lang="en"
         autoCapitalize="none" spellCheck value={word.term}
-        // 영단어가 바뀌면 예전 단어로 만든 빈칸 예문은 더 이상 맞지 않는다.
-        onChange={(e) => onChange({ term: e.target.value, cloze: undefined })} />
+        onChange={(e) => onChange({ term: e.target.value })} />
       <input className="word-meaning" aria-label={`${number}번 뜻`} placeholder="뜻 (여러 개는 쉼표로)"
         value={meaningText}
         onChange={(e) => { setMeaningText(e.target.value); onChange({ meanings: splitMeanings(e.target.value) }); }} />
@@ -33,9 +32,9 @@ function WordRow({ word, number, onChange, onRemove }: {
       <details>
         <summary>{word.example ? `예문: ${word.example}` : "예문 추가"}</summary>
         <input aria-label={`${number}번 예문`} placeholder="영어 예문" lang="en" value={word.example}
-          onChange={(e) => onChange({ example: e.target.value, cloze: undefined })} />
+          onChange={(e) => onChange({ example: e.target.value })} />
         <input aria-label={`${number}번 예문 해석`} placeholder="해석" value={word.exampleKo}
-          onChange={(e) => onChange({ exampleKo: e.target.value, cloze: undefined })} />
+          onChange={(e) => onChange({ exampleKo: e.target.value })} />
       </details>
     </li>
   );

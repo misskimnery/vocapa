@@ -3,6 +3,8 @@ import { timingSafeEqual, createHash } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { MIN_BACK_WORDS } from "./limits";
+import { backSchema, levels } from "./types";
 
 const MODEL = "claude-opus-5-6";
 
@@ -59,6 +61,7 @@ async function ask<Schema extends z.ZodType>(
   system: string,
   content: Anthropic.Beta.BetaContentBlockParam[],
   signal: AbortSignal,
+  effort: "low" | "medium" = "low",
 ): Promise<z.infer<Schema>> {
   const stream = new Anthropic().beta.messages.stream(
     {
@@ -68,7 +71,7 @@ async function ask<Schema extends z.ZodType>(
       fallbacks: "default",
       system,
       messages: [{ role: "user", content }],
-      output_config: { effort: "low", format: betaZodOutputFormat(schema) },
+      output_config: { effort, format: betaZodOutputFormat(schema) },
     },
     { signal },
   );
@@ -124,41 +127,38 @@ export async function extractWords(file: File, signal: AbortSignal) {
   return result.words;
 }
 
-export const exampleRequestSchema = z.object({
-  level: z.enum(["초등", "중등", "고등"]),
+export const backRequestSchema = z.object({
+  level: z.enum(levels),
   words: z
-    .array(z.object({ term: z.string().min(1).max(100), meanings: z.array(z.string().max(200)).max(20), pos: z.string().max(50) }))
-    .min(1)
-    .max(25),
-});
-
-const examplesSchema = z.object({
-  examples: z.array(z.object({ index: z.number(), sentence: z.string(), translation: z.string() })),
+    .array(z.object({ term: z.string().min(1).max(100), meaning: z.string().max(500), pos: z.string().max(50) }))
+    .min(MIN_BACK_WORDS)
+    .max(200),
 });
 
 const levelGuide = {
-  초등: "Korean elementary school: 5 to 8 words, present or simple past tense, everyday vocabulary",
-  중등: "Korean middle school: 8 to 13 words, middle-school grammar and vocabulary",
-  고등: "Korean high school: 12 to 20 words, the style of a college entrance exam reading passage",
+  초등: "Korean elementary school: sentences of 5 to 8 words, simple tenses, everyday vocabulary",
+  중등: "Korean middle school: sentences of 8 to 13 words, middle-school grammar and vocabulary",
+  고등: "Korean high school: sentences of 10 to 16 words, in the register of a college entrance exam passage",
 };
 
-export async function writeExamples(
-  { level, words }: z.infer<typeof exampleRequestSchema>,
-  signal: AbortSignal,
-) {
-  const result = await ask(
-    examplesSchema,
-    `You write fill-in-the-blank vocabulary questions for a Korean tutor's printed test. For each word, write one English sentence and its natural Korean translation.
+export async function writeBack({ level, words }: z.infer<typeof backRequestSchema>, signal: AbortSignal) {
+  return ask(
+    backSchema,
+    `You write the back page of a printed vocabulary test for a Korean tutor. The front page asks for word meanings; the back page checks whether the student can use the words. You receive the week's word list with Korean meanings.
 
-- Put the tested word in square brackets, in the form the sentence needs: "She [abandoned] the plan."  Bracket the word or phrase once; for a phrase split by an object, bracket each part: "He [gave] it [up]." Use no other brackets.
-- Use the word in one of the listed Korean meanings, and let that meaning show in the translation.
-- Give enough context that only the tested word fits. The student sees the sentence with a blank and the Korean translation.
-- Keep the other words easier than the tested word. Level: ${levelGuide[level]}.
-- Vary the sentence patterns, and where it is natural use an inflected form.
+Mark every answer by wrapping it in square brackets inside the sentence. The app turns [answer] into a blank, so use brackets for nothing else, and exactly one pair per item except in the passage.
 
-Return every index exactly once.`,
-    [{ type: "text", text: JSON.stringify(words.map((word, index) => ({ index, ...word }))) }],
+Sections:
+- choice: 5 items. A sentence whose [answer] is a listed word, and 3 distractors in the same grammatical form. The distractors must be clearly wrong in this context; prefer other listed words.
+- fill: 5 items. A sentence whose [answer] is a listed word in the form the sentence needs; base is the word as listed. All 5 bases are shown together in a box, so each sentence must accept only its own word.
+- match: 6 items. term is a listed word; definition is a short English definition (at most 7 words) that does not contain the word. No two definitions may fit the same word.
+- collocation: 5 items. A natural 2 to 4 word phrase containing one [listed word], such as "[reach] an agreement". The 5 answers are shown in a box, so each phrase must accept only its own word.
+- formation: 5 items. base is a listed word and the sentence needs a different form of it, such as a noun made from a verb or a past participle: base "develop", "Education plays a key role in the [development] of society." Keep base out of the sentence.
+- passage: a title and one paragraph of 50 to 70 words on a single topic, with exactly 5 listed words in brackets. The 5 answers are shown in a box exactly as they appear in the text.
+
+Use each word in the listed Korean meaning. Spread the questions over as many different listed words as you can; never repeat a word within a section. Keep everything except the tested words easier than the tested words. Level: ${levelGuide[level]}. The page must fit on one sheet of A4, so keep sentences short.`,
+    [{ type: "text", text: JSON.stringify(words) }],
     signal,
+    "medium",
   );
-  return result.examples;
 }
