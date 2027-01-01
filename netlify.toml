@@ -1,0 +1,27 @@
+# 네틀리파이 배포 설정. 사이트를 만들 때 화면에서 따로 적을 것은 없다.
+[build]
+  command = "npm run build"
+  publish = ".next"
+  # 배포할 때마다 무료 한도를 쓰므로 설명서와 테스트만 바뀌면 건너뛴다. 첫 배포는 두 값이 같아 항상 진행된다.
+  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)README.md' ':(exclude)tests'"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# next.config.ts의 머리글은 정적 파일에 붙지 않을 수 있다. 글자 인식 작업 파일에 이 머리글이 없으면 브라우저가 실행을 막는다.
+[[headers]]
+  for = "/_next/static/*"
+  [headers.values]
+    Cross-Origin-Embedder-Policy = "require-corp"
+    Cross-Origin-Opener-Policy = "same-origin"
+
+# 큰 파일은 오래 보관해 전송량 한도를 아낀다.
+[[headers]]
+  for = "/ocr/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000"
+
+[[headers]]
+  for = "/data/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

@@ -9,3 +9,4 @@ next-env.d.ts
 # scripts/가 만드는 글자 인식 모델과 사전 자료
 public/ocr/
 public/data/
+.netlify/
