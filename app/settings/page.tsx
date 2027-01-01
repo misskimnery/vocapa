@@ -37,8 +37,8 @@ export default function Settings() {
   }
 
   const aiText = !status
-    ? "확인 중이에요."
-    : { key: "Claude API 키가 아직 연결되지 않았어요.", passcode: "서버에 이용 코드(APP_PASSCODE)를 정해야 해요.", ok: "연결됐어요." }[status.missing ?? "ok"];
+    ? "확인 중"
+    : { key: "Claude 채팅으로 직접 (API 키 없음)", passcode: "Claude 채팅으로 직접 (서버에 APP_PASSCODE 없음)", ok: "자동 (API 키 연결됨)" }[status.missing ?? "ok"];
 
   return (
     <>

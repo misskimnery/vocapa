@@ -1,8 +1,7 @@
-import { cleanBack, countBack } from "./back";
+import { toWords, usableBack, type Extracted } from "./answers";
 import { MAX_UPLOAD_BYTES } from "./limits";
 import { getPasscode } from "./store";
 import type { Back, Level, Question, Word } from "./types";
-import { makeWord, splitMeanings } from "./words";
 
 export type AiStatus = { ready: boolean; missing: "key" | "passcode" | null; needsPasscode: boolean };
 
@@ -52,10 +51,6 @@ async function shrinkImage(file: File): Promise<File> {
   return new File([blob], "page.jpg", { type: "image/jpeg" });
 }
 
-type ExtractedWord = {
-  term: string; meanings: string[]; pos: string; example: string; example_ko: string; uncertain: boolean;
-};
-
 export async function extractFromFile(file: File): Promise<Word[]> {
   const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
   if (isPdf && file.size > MAX_UPLOAD_BYTES) {
@@ -63,22 +58,11 @@ export async function extractFromFile(file: File): Promise<Word[]> {
   }
   const form = new FormData();
   form.set("file", isPdf ? new File([file], "book.pdf", { type: "application/pdf" }) : await shrinkImage(file));
-  const { words } = await post<{ words: ExtractedWord[] }>("/api/extract", form);
-  return words.map(({ example_ko, ...word }) => {
-    const meanings = word.meanings.flatMap(splitMeanings);
-    return makeWord({
-      ...word,
-      meanings,
-      exampleKo: example_ko,
-      uncertain: word.uncertain || !word.term.trim() || meanings.length === 0,
-    });
-  });
+  return toWords(await post<Extracted>("/api/extract", form));
 }
 
 /** 시험지에 나온 단어로 뒷면 응용문제를 만든다. 쓸 수 없는 문항은 빼고 돌려준다. */
 export async function generateBack(questions: Question[], level: Level): Promise<Back> {
   const words = questions.map(({ term, meaning, pos }) => ({ term, meaning, pos }));
-  const back = cleanBack(await post<Back>("/api/back", JSON.stringify({ level, words })));
-  if (countBack(back) === 0) throw new Error("응용문제를 만들지 못했어요. 다시 시도해 주세요.");
-  return back;
+  return usableBack(await post<Back>("/api/back", JSON.stringify({ level, words })));
 }

@@ -2,9 +2,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AiNotice } from "@/components/AiNotice";
 import { errorText, useLoaded } from "@/components/useLoaded";
-import { getAiStatus } from "@/lib/api";
 import { MIN_BACK_WORDS } from "@/lib/limits";
 import { buildQuestions, FRONT_PAGE_SIZE, PASS_PERCENT, passCount } from "@/lib/sheet";
 import { getBook, saveSheet } from "@/lib/store";
@@ -16,7 +14,6 @@ export default function NewSheet() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [book] = useLoaded(() => getBook(id), id);
-  const [status] = useLoaded(() => getAiStatus().catch(() => null));
   const [title, setTitle] = useState("");
   const [types, setTypes] = useState<SheetType[]>(["meaning"]);
   // 입력하는 동안 칸을 비울 수 있도록 글자로 들고 있다가 쓸 때 숫자로 바꾼다.
@@ -46,7 +43,7 @@ export default function NewSheet() {
   const end = clamp(Number(to) || total, start, total);
   const words = book.words.slice(start - 1, end);
   const questionCount = clamp(Number(count) || words.length, 1, words.length);
-  const canHaveBack = Boolean(status?.ready) && questionCount >= MIN_BACK_WORDS;
+  const canHaveBack = questionCount >= MIN_BACK_WORDS;
 
   async function create() {
     setError("");
@@ -125,7 +122,6 @@ export default function NewSheet() {
             onChange={(e) => setWithBack(e.target.checked)} />
           <span><strong>응용문제 넣기</strong></span>
         </label>
-        {status && <AiNotice status={status} feature="응용문제 만들기 기능" />}
         {questionCount < MIN_BACK_WORDS && <p className="muted">단어가 {MIN_BACK_WORDS}개 이상일 때 넣을 수 있어요.</p>}
         {withBack && canHaveBack && (
           <label>수준{" "}

@@ -79,6 +79,10 @@ input[type="checkbox"] { width: 20px; height: 20px; flex: none; accent-color: va
 .back-editor textarea { margin-top: 6px; }
 .thirds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 
+.steps { margin: 0; padding-left: 22px; }
+.steps li { padding: 4px 0; }
+.steps .actions { margin: 0; }
+
 /* 시험지: 한 .page가 A4 한 면이다. */
 .page {
   --navy: #1d4669; --pale: #dfe8ef; --paler: #edf2f6; --rule: #c9d6e0;
